@@ -25,6 +25,9 @@ struct ShelfFileToolsStrings {
     let removeAudio: String
     let extractAudio: String
     let joinVideos: String
+    let normalizeVolume: String
+    let makeMono: String
+    let makeStereo: String
     let archiveZIP: String
     let extractArchive: String
     let toolMissingFormat: String
@@ -74,6 +77,9 @@ extension ShelfFileToolsStrings {
         removeAudio: "Remove Audio",
         extractAudio: "Extract Audio",
         joinVideos: "Join Videos",
+        normalizeVolume: "Normalize Volume",
+        makeMono: "Convert to Mono",
+        makeStereo: "Convert to Stereo",
         archiveZIP: "Create ZIP Archive",
         extractArchive: "Extract Archive",
         toolMissingFormat: "%@ is not installed on this Mac"
@@ -99,6 +105,9 @@ extension ShelfFileToolsStrings {
         removeAudio: "Verwijder audio",
         extractAudio: "Haal audio eruit",
         joinVideos: "Voeg video’s samen",
+        normalizeVolume: "Normaliseer volume",
+        makeMono: "Zet om naar mono",
+        makeStereo: "Zet om naar stereo",
         archiveZIP: "Maak zip-archief",
         extractArchive: "Pak archief uit",
         toolMissingFormat: "%@ is niet geïnstalleerd op deze Mac"
@@ -124,6 +133,9 @@ extension ShelfFileToolsStrings {
         removeAudio: "Remover áudio",
         extractAudio: "Extrair áudio",
         joinVideos: "Unir vídeos",
+        normalizeVolume: "Normalizar volume",
+        makeMono: "Converter para mono",
+        makeStereo: "Converter para estéreo",
         archiveZIP: "Criar arquivo ZIP",
         extractArchive: "Extrair arquivo compactado",
         toolMissingFormat: "%@ não está instalado neste Mac"
@@ -149,6 +161,9 @@ extension ShelfFileToolsStrings {
         removeAudio: "Sesi kaldır",
         extractAudio: "Sesi ayıkla",
         joinVideos: "Videoları birleştir",
+        normalizeVolume: "Ses düzeyini dengele",
+        makeMono: "Mono’ya dönüştür",
+        makeStereo: "Stereo’ya dönüştür",
         archiveZIP: "ZIP arşivi oluştur",
         extractArchive: "Arşivi aç",
         toolMissingFormat: "%@ bu Mac’te yüklü değil"
@@ -174,6 +189,9 @@ extension ShelfFileToolsStrings {
         removeAudio: "Удалить звук",
         extractAudio: "Извлечь звук",
         joinVideos: "Склеить видео",
+        normalizeVolume: "Нормализовать громкость",
+        makeMono: "Преобразовать в моно",
+        makeStereo: "Преобразовать в стерео",
         archiveZIP: "Создать ZIP-архив",
         extractArchive: "Распаковать архив",
         toolMissingFormat: "%@ не установлен на этом Mac"
@@ -199,6 +217,9 @@ extension ShelfFileToolsStrings {
         removeAudio: "Quitar audio",
         extractAudio: "Extraer audio",
         joinVideos: "Unir vídeos",
+        normalizeVolume: "Normalizar volumen",
+        makeMono: "Convertir a mono",
+        makeStereo: "Convertir a estéreo",
         archiveZIP: "Crear archivo ZIP",
         extractArchive: "Extraer archivo comprimido",
         toolMissingFormat: "%@ no está instalado en este Mac"
@@ -224,6 +245,9 @@ extension ShelfFileToolsStrings {
         removeAudio: "Elimina l’àudio",
         extractAudio: "Extreu l’àudio",
         joinVideos: "Uneix els vídeos",
+        normalizeVolume: "Normalitza el volum",
+        makeMono: "Converteix a mono",
+        makeStereo: "Converteix a estèreo",
         archiveZIP: "Crea un arxiu ZIP",
         extractArchive: "Extreu l’arxiu",
         toolMissingFormat: "%@ no està instal·lat en aquest Mac"
@@ -249,6 +273,9 @@ extension ShelfFileToolsStrings {
         removeAudio: "Odstrániť zvuk",
         extractAudio: "Extrahovať zvuk",
         joinVideos: "Spojiť videá",
+        normalizeVolume: "Normalizovať hlasitosť",
+        makeMono: "Previesť na mono",
+        makeStereo: "Previesť na stereo",
         archiveZIP: "Vytvoriť archív ZIP",
         extractArchive: "Rozbaliť archív",
         toolMissingFormat: "%@ nie je v tomto Macu nainštalovaný"
@@ -274,6 +301,9 @@ extension ShelfFileToolsStrings {
         removeAudio: "Odstranit zvuk",
         extractAudio: "Extrahovat zvuk",
         joinVideos: "Spojit videa",
+        normalizeVolume: "Normalizovat hlasitost",
+        makeMono: "Převést na mono",
+        makeStereo: "Převést na stereo",
         archiveZIP: "Vytvořit archiv ZIP",
         extractArchive: "Rozbalit archiv",
         toolMissingFormat: "%@ není v tomto Macu nainstalován"
@@ -299,6 +329,9 @@ extension ShelfFileToolsStrings {
         removeAudio: "Audio entfernen",
         extractAudio: "Audio extrahieren",
         joinVideos: "Videos verbinden",
+        normalizeVolume: "Lautstärke normalisieren",
+        makeMono: "In Mono umwandeln",
+        makeStereo: "In Stereo umwandeln",
         archiveZIP: "ZIP-Archiv erstellen",
         extractArchive: "Archiv entpacken",
         toolMissingFormat: "%@ ist auf diesem Mac nicht installiert"
@@ -324,6 +357,9 @@ extension ShelfFileToolsStrings {
         removeAudio: "Supprimer l’audio",
         extractAudio: "Extraire l’audio",
         joinVideos: "Assembler les vidéos",
+        normalizeVolume: "Normaliser le volume",
+        makeMono: "Convertir en mono",
+        makeStereo: "Convertir en stéréo",
         archiveZIP: "Créer une archive ZIP",
         extractArchive: "Extraire l’archive",
         toolMissingFormat: "%@ n’est pas installé sur ce Mac"
@@ -349,6 +385,9 @@ extension ShelfFileToolsStrings {
         removeAudio: "Rimuovi audio",
         extractAudio: "Estrai audio",
         joinVideos: "Unisci video",
+        normalizeVolume: "Normalizza volume",
+        makeMono: "Converti in mono",
+        makeStereo: "Converti in stereo",
         archiveZIP: "Crea archivio ZIP",
         extractArchive: "Estrai archivio",
         toolMissingFormat: "%@ non è installato su questo Mac"
@@ -374,6 +413,9 @@ extension ShelfFileToolsStrings {
         removeAudio: "オーディオを削除",
         extractAudio: "オーディオを抽出",
         joinVideos: "ビデオを結合",
+        normalizeVolume: "音量を正規化",
+        makeMono: "モノラルに変換",
+        makeStereo: "ステレオに変換",
         archiveZIP: "ZIPアーカイブを作成",
         extractArchive: "アーカイブを展開",
         toolMissingFormat: "%@はこのMacにインストールされていません"
@@ -399,6 +441,9 @@ extension ShelfFileToolsStrings {
         removeAudio: "오디오 제거",
         extractAudio: "오디오 추출",
         joinVideos: "비디오 합치기",
+        normalizeVolume: "볼륨 정규화",
+        makeMono: "모노로 변환",
+        makeStereo: "스테레오로 변환",
         archiveZIP: "ZIP 아카이브 만들기",
         extractArchive: "압축 풀기",
         toolMissingFormat: "이 Mac에 %@이(가) 설치되어 있지 않습니다"
@@ -424,6 +469,9 @@ extension ShelfFileToolsStrings {
         removeAudio: "移除音频",
         extractAudio: "提取音频",
         joinVideos: "拼接视频",
+        normalizeVolume: "标准化音量",
+        makeMono: "转换为单声道",
+        makeStereo: "转换为立体声",
         archiveZIP: "创建 ZIP 归档",
         extractArchive: "解压归档",
         toolMissingFormat: "此 Mac 未安装 %@"
@@ -449,6 +497,9 @@ extension ShelfFileToolsStrings {
         removeAudio: "移除音訊",
         extractAudio: "擷取音訊",
         joinVideos: "合併影片",
+        normalizeVolume: "標準化音量",
+        makeMono: "轉換為單聲道",
+        makeStereo: "轉換為立體聲",
         archiveZIP: "建立 ZIP 封存檔",
         extractArchive: "解壓縮封存檔",
         toolMissingFormat: "這部 Mac 未安裝 %@"
@@ -474,6 +525,9 @@ extension ShelfFileToolsStrings {
         removeAudio: "移除音訊",
         extractAudio: "擷取音訊",
         joinVideos: "合併影片",
+        normalizeVolume: "標準化音量",
+        makeMono: "轉換為單聲道",
+        makeStereo: "轉換為立體聲",
         archiveZIP: "建立 ZIP 壓縮檔",
         extractArchive: "解壓縮封存檔",
         toolMissingFormat: "這部 Mac 未安裝 %@"
@@ -499,6 +553,9 @@ extension ShelfFileToolsStrings {
         removeAudio: "Видалити звук",
         extractAudio: "Витягти звук",
         joinVideos: "Склеїти відео",
+        normalizeVolume: "Нормалізувати гучність",
+        makeMono: "Перетворити на моно",
+        makeStereo: "Перетворити на стерео",
         archiveZIP: "Створити ZIP-архів",
         extractArchive: "Розпакувати архів",
         toolMissingFormat: "%@ не встановлено на цьому Mac"

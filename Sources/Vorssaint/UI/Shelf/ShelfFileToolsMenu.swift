@@ -63,7 +63,8 @@ enum ShelfFileToolsMenu {
                 resize?.addItem(row)
                 continue
             }
-            if tool == .compress || tool == .archiveZIP || tool == .extractArchive, !submenu.items.isEmpty { submenu.addItem(.separator()) }
+            if tool == .compress || tool == .archiveZIP || tool == .extractArchive || tool == .normalizeVolume,
+               !submenu.items.isEmpty { submenu.addItem(.separator()) }
             submenu.addItem(row)
         }
         return item
@@ -87,6 +88,8 @@ enum ShelfFileToolsMenu {
         case .removeAudio: return strings.removeAudio
         case .extractAudio: return strings.extractAudio
         case .joinVideos: return strings.joinVideos
+        case .normalizeVolume: return strings.normalizeVolume
+        case let .audioChannels(count): return count == 1 ? strings.makeMono : strings.makeStereo
         case .extractArchive: return strings.extractArchive
         case .archiveZIP: return strings.archiveZIP
         }

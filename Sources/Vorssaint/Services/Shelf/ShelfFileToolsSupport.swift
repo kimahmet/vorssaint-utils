@@ -50,6 +50,8 @@ enum ShelfFileTool: Hashable {
     case removeAudio
     case extractAudio
     case joinVideos
+    case normalizeVolume
+    case audioChannels(Int)
     case extractArchive
     case archiveZIP
 }
@@ -156,9 +158,13 @@ enum ShelfFileToolsSupport {
         case .video:
             // The Media tools encode one clip at a time.
             tools = conversions(videoTargets + ShelfFileRoutes.ffmpegVideo)
-                + (multiple ? [.joinVideos] : [.compress, .makeGIF]) + [.removeAudio, .extractAudio]
-        case .audio:
+                + (multiple ? [.joinVideos] : [.compress, .makeGIF]) + [.removeAudio, .extractAudio, .stripMetadata]
+        case .audio where ShelfFileRoutes.needsFFmpegToRead(sources):
             tools = conversions(audioTargets + ShelfFileRoutes.ffmpegAudio)
+        case .audio:
+            // shortcut: metadata removal copies streams, which only works for M4A here.
+            tools = conversions(audioTargets + ShelfFileRoutes.ffmpegAudio)
+                + [.normalizeVolume, .audioChannels(1), .audioChannels(2)] + (sources == ["m4a"] ? [.stripMetadata] : [])
         case .document:
             tools = conversions(ShelfFileRoutes.documentTargets(for: sources))
         case .subtitle:
@@ -316,6 +322,21 @@ enum ShelfFileToolsSupport {
                 return try install(outputURL(for: input, fileExtension: ext), job: job) {
                     kind == .pdf ? try rotatePDF(input, clockwise: clockwise, to: $0)
                         : try rotateImage(input, clockwise: clockwise, to: $0)
+                }
+            }
+        case .stripMetadata where kind == .audio || kind == .video:
+            each { input in
+                let ext = kind == .audio ? "m4a" : (videoFileType(for: input.pathExtension) == .mov ? "mov" : "mp4")
+                return try install(outputURL(for: input, fileExtension: ext), job: job) {
+                    try stripMediaMetadata(input, to: $0, job: job)
+                }
+            }
+        case .normalizeVolume, .audioChannels:
+            var channels: AVAudioChannelCount?
+            if case let .audioChannels(count) = tool { channels = AVAudioChannelCount(count) }
+            each { input in
+                try install(outputURL(for: input, fileExtension: processedAudioExtension(for: input)), job: job) {
+                    try rewriteAudio(input, to: $0, channels: channels, normalize: tool == .normalizeVolume, job: job)
                 }
             }
         case .stripMetadata:

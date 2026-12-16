@@ -64,7 +64,8 @@ enum ShelfFileToolsTests {
                      && !ShelfFileToolsSupport.tools(for: [url("a.mov")]).contains(.convert("mov")),
                      "the Media encoder's one-clip tools only appear for one clip")
         suite.expect(ShelfFileToolsSupport.tools(for: [url("a.mp3")])
-                     == (ShelfFileToolsSupport.audioTargets + ["ogg", "opus", "wma"]).map { .convert($0) } + [.archiveZIP],
+                     == (ShelfFileToolsSupport.audioTargets + ["ogg", "opus", "wma"]).map { .convert($0) }
+                        + [.normalizeVolume, .audioChannels(1), .audioChannels(2), .archiveZIP],
                      "MP3 is read by the system and converted to every other audio format")
         suite.expect(ShelfFileToolsSupport.usesMediaService(.convert("png"), kind: .image)
                      && ShelfFileToolsSupport.usesMediaService(.compress, kind: .video)
@@ -321,6 +322,20 @@ enum ShelfFileToolsTests {
     private static func audioChecks(_ suite: TestSuite, in directory: URL) {
         let tone = directory.appendingPathComponent("tone.wav")
         writeTone(to: tone)
+        let loud = ShelfFileToolsSupport.run(.normalizeVolume, inputs: [tone], job: job())
+        let louder = loud.files.first.flatMap { try? ShelfFileToolsSupport.peak(of: $0, job: job()) } ?? 0
+        suite.expect(loud.files.map(\.lastPathComponent) == ["tone 2.wav"] && abs(louder - 0.891) < 0.01,
+                     "normalizing brings the loudest sample to -1 dBFS (\(louder))")
+        let mono = ShelfFileToolsSupport.run(.audioChannels(1), inputs: [tone], job: job())
+        let monoFile = mono.files.first.flatMap { try? AVAudioFile(forReading: $0) }
+        suite.expect(monoFile?.processingFormat.channelCount == 1 && (monoFile?.length ?? 0) >= 20_000,
+                     "a stereo file mixes down to one channel with its length")
+        let stereo = mono.files.first.map { ShelfFileToolsSupport.run(.audioChannels(2), inputs: [$0], job: job()) }
+        suite.expect(stereo?.files.first.flatMap { try? AVAudioFile(forReading: $0) }?.processingFormat.channelCount == 2,
+                     "a mono file becomes stereo")
+        suite.expect(ShelfFileToolsSupport.processedAudioExtension(for: url("a.mp3")) == "m4a"
+                     && ShelfFileToolsSupport.processedAudioExtension(for: url("a.FLAC")) == "flac",
+                     "volume and channel changes keep a format the system writes")
         for ext in ShelfFileToolsSupport.audioTargets {
             let output = directory.appendingPathComponent("tone-out.\(ext)")
             do {
@@ -432,6 +447,26 @@ enum ShelfFileToolsTests {
         } catch {
             suite.expect(false, "extracting audio failed: \(error)")
         }
+        let tagged = directory.appendingPathComponent("tagged.mov")
+        if let session = AVAssetExportSession(asset: AVURLAsset(url: clip), presetName: AVAssetExportPresetPassthrough) {
+            let title = AVMutableMetadataItem()
+            title.identifier = .commonIdentifierTitle
+            title.value = "Private title" as NSString
+            session.outputURL = tagged
+            session.outputFileType = .mov
+            session.metadata = [title]
+            let exported = DispatchSemaphore(value: 0)
+            session.exportAsynchronously { exported.signal() }
+            exported.wait()
+        }
+        func titles(_ url: URL) -> Int {
+            loaded { try await AVURLAsset(url: url).load(.commonMetadata) }?
+                .filter { $0.commonKey == .commonKeyTitle }.count ?? -1
+        }
+        let clean = ShelfFileToolsSupport.run(.stripMetadata, inputs: [tagged], job: job())
+        suite.expect(titles(tagged) == 1 && clean.files.count == 1 && titles(clean.files[0]) == 0
+                     && tracks(clean.files[0], .video) == 1 && tracks(clean.files[0], .audio) == 1,
+                     "removing a video's metadata drops its title and keeps both streams")
         let joined = directory.appendingPathComponent("joined.mp4")
         do {
             try ShelfFileToolsSupport.joinVideos([clip, mp4], to: joined, job: job())
