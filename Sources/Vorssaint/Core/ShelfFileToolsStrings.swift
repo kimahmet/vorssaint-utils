@@ -26,6 +26,8 @@ struct ShelfFileToolsStrings {
     let extractAudio: String
     let joinVideos: String
     let archiveZIP: String
+    let extractArchive: String
+    let toolMissingFormat: String
 
     static func localized(_ language: AppLanguage) -> ShelfFileToolsStrings {
         switch language {
@@ -72,7 +74,9 @@ extension ShelfFileToolsStrings {
         removeAudio: "Remove Audio",
         extractAudio: "Extract Audio",
         joinVideos: "Join Videos",
-        archiveZIP: "Create ZIP Archive"
+        archiveZIP: "Create ZIP Archive",
+        extractArchive: "Extract Archive",
+        toolMissingFormat: "%@ is not installed on this Mac"
     )
 
     static let nl = ShelfFileToolsStrings(
@@ -95,7 +99,9 @@ extension ShelfFileToolsStrings {
         removeAudio: "Verwijder audio",
         extractAudio: "Haal audio eruit",
         joinVideos: "Voeg video’s samen",
-        archiveZIP: "Maak zip-archief"
+        archiveZIP: "Maak zip-archief",
+        extractArchive: "Pak archief uit",
+        toolMissingFormat: "%@ is niet geïnstalleerd op deze Mac"
     )
 
     static let ptBR = ShelfFileToolsStrings(
@@ -118,7 +124,9 @@ extension ShelfFileToolsStrings {
         removeAudio: "Remover áudio",
         extractAudio: "Extrair áudio",
         joinVideos: "Unir vídeos",
-        archiveZIP: "Criar arquivo ZIP"
+        archiveZIP: "Criar arquivo ZIP",
+        extractArchive: "Extrair arquivo compactado",
+        toolMissingFormat: "%@ não está instalado neste Mac"
     )
 
     static let tr = ShelfFileToolsStrings(
@@ -141,7 +149,9 @@ extension ShelfFileToolsStrings {
         removeAudio: "Sesi kaldır",
         extractAudio: "Sesi ayıkla",
         joinVideos: "Videoları birleştir",
-        archiveZIP: "ZIP arşivi oluştur"
+        archiveZIP: "ZIP arşivi oluştur",
+        extractArchive: "Arşivi aç",
+        toolMissingFormat: "%@ bu Mac’te yüklü değil"
     )
 
     static let ru = ShelfFileToolsStrings(
@@ -164,7 +174,9 @@ extension ShelfFileToolsStrings {
         removeAudio: "Удалить звук",
         extractAudio: "Извлечь звук",
         joinVideos: "Склеить видео",
-        archiveZIP: "Создать ZIP-архив"
+        archiveZIP: "Создать ZIP-архив",
+        extractArchive: "Распаковать архив",
+        toolMissingFormat: "%@ не установлен на этом Mac"
     )
 
     static let es = ShelfFileToolsStrings(
@@ -187,7 +199,9 @@ extension ShelfFileToolsStrings {
         removeAudio: "Quitar audio",
         extractAudio: "Extraer audio",
         joinVideos: "Unir vídeos",
-        archiveZIP: "Crear archivo ZIP"
+        archiveZIP: "Crear archivo ZIP",
+        extractArchive: "Extraer archivo comprimido",
+        toolMissingFormat: "%@ no está instalado en este Mac"
     )
 
     static let ca = ShelfFileToolsStrings(
@@ -210,7 +224,9 @@ extension ShelfFileToolsStrings {
         removeAudio: "Elimina l’àudio",
         extractAudio: "Extreu l’àudio",
         joinVideos: "Uneix els vídeos",
-        archiveZIP: "Crea un arxiu ZIP"
+        archiveZIP: "Crea un arxiu ZIP",
+        extractArchive: "Extreu l’arxiu",
+        toolMissingFormat: "%@ no està instal·lat en aquest Mac"
     )
 
     static let sk = ShelfFileToolsStrings(
@@ -233,7 +249,9 @@ extension ShelfFileToolsStrings {
         removeAudio: "Odstrániť zvuk",
         extractAudio: "Extrahovať zvuk",
         joinVideos: "Spojiť videá",
-        archiveZIP: "Vytvoriť archív ZIP"
+        archiveZIP: "Vytvoriť archív ZIP",
+        extractArchive: "Rozbaliť archív",
+        toolMissingFormat: "%@ nie je v tomto Macu nainštalovaný"
     )
 
     static let cs = ShelfFileToolsStrings(
@@ -256,7 +274,9 @@ extension ShelfFileToolsStrings {
         removeAudio: "Odstranit zvuk",
         extractAudio: "Extrahovat zvuk",
         joinVideos: "Spojit videa",
-        archiveZIP: "Vytvořit archiv ZIP"
+        archiveZIP: "Vytvořit archiv ZIP",
+        extractArchive: "Rozbalit archiv",
+        toolMissingFormat: "%@ není v tomto Macu nainstalován"
     )
 
     static let de = ShelfFileToolsStrings(
@@ -279,7 +299,9 @@ extension ShelfFileToolsStrings {
         removeAudio: "Audio entfernen",
         extractAudio: "Audio extrahieren",
         joinVideos: "Videos verbinden",
-        archiveZIP: "ZIP-Archiv erstellen"
+        archiveZIP: "ZIP-Archiv erstellen",
+        extractArchive: "Archiv entpacken",
+        toolMissingFormat: "%@ ist auf diesem Mac nicht installiert"
     )
 
     static let fr = ShelfFileToolsStrings(
@@ -302,7 +324,9 @@ extension ShelfFileToolsStrings {
         removeAudio: "Supprimer l’audio",
         extractAudio: "Extraire l’audio",
         joinVideos: "Assembler les vidéos",
-        archiveZIP: "Créer une archive ZIP"
+        archiveZIP: "Créer une archive ZIP",
+        extractArchive: "Extraire l’archive",
+        toolMissingFormat: "%@ n’est pas installé sur ce Mac"
     )
 
     static let it = ShelfFileToolsStrings(
@@ -325,7 +349,9 @@ extension ShelfFileToolsStrings {
         removeAudio: "Rimuovi audio",
         extractAudio: "Estrai audio",
         joinVideos: "Unisci video",
-        archiveZIP: "Crea archivio ZIP"
+        archiveZIP: "Crea archivio ZIP",
+        extractArchive: "Estrai archivio",
+        toolMissingFormat: "%@ non è installato su questo Mac"
     )
 
     static let ja = ShelfFileToolsStrings(
@@ -348,7 +374,9 @@ extension ShelfFileToolsStrings {
         removeAudio: "オーディオを削除",
         extractAudio: "オーディオを抽出",
         joinVideos: "ビデオを結合",
-        archiveZIP: "ZIPアーカイブを作成"
+        archiveZIP: "ZIPアーカイブを作成",
+        extractArchive: "アーカイブを展開",
+        toolMissingFormat: "%@はこのMacにインストールされていません"
     )
 
     static let ko = ShelfFileToolsStrings(
@@ -371,7 +399,9 @@ extension ShelfFileToolsStrings {
         removeAudio: "오디오 제거",
         extractAudio: "오디오 추출",
         joinVideos: "비디오 합치기",
-        archiveZIP: "ZIP 아카이브 만들기"
+        archiveZIP: "ZIP 아카이브 만들기",
+        extractArchive: "압축 풀기",
+        toolMissingFormat: "이 Mac에 %@이(가) 설치되어 있지 않습니다"
     )
 
     static let zhHans = ShelfFileToolsStrings(
@@ -394,7 +424,9 @@ extension ShelfFileToolsStrings {
         removeAudio: "移除音频",
         extractAudio: "提取音频",
         joinVideos: "拼接视频",
-        archiveZIP: "创建 ZIP 归档"
+        archiveZIP: "创建 ZIP 归档",
+        extractArchive: "解压归档",
+        toolMissingFormat: "此 Mac 未安装 %@"
     )
 
     static let zhTW = ShelfFileToolsStrings(
@@ -417,7 +449,9 @@ extension ShelfFileToolsStrings {
         removeAudio: "移除音訊",
         extractAudio: "擷取音訊",
         joinVideos: "合併影片",
-        archiveZIP: "建立 ZIP 封存檔"
+        archiveZIP: "建立 ZIP 封存檔",
+        extractArchive: "解壓縮封存檔",
+        toolMissingFormat: "這部 Mac 未安裝 %@"
     )
 
     static let zhHK = ShelfFileToolsStrings(
@@ -440,7 +474,9 @@ extension ShelfFileToolsStrings {
         removeAudio: "移除音訊",
         extractAudio: "擷取音訊",
         joinVideos: "合併影片",
-        archiveZIP: "建立 ZIP 壓縮檔"
+        archiveZIP: "建立 ZIP 壓縮檔",
+        extractArchive: "解壓縮封存檔",
+        toolMissingFormat: "這部 Mac 未安裝 %@"
     )
 
     static let uk = ShelfFileToolsStrings(
@@ -463,6 +499,8 @@ extension ShelfFileToolsStrings {
         removeAudio: "Видалити звук",
         extractAudio: "Витягти звук",
         joinVideos: "Склеїти відео",
-        archiveZIP: "Створити ZIP-архів"
+        archiveZIP: "Створити ZIP-архів",
+        extractArchive: "Розпакувати архів",
+        toolMissingFormat: "%@ не встановлено на цьому Mac"
     )
 }

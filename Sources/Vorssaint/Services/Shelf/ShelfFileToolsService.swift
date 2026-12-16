@@ -42,7 +42,8 @@ final class ShelfFileToolsService {
 
     func run(_ tool: ShelfFileTool, title: String, inputs: [URL]) {
         guard isAvailable, !isRunning, !inputs.isEmpty, inputs.allSatisfy(ShelfFileResolution.isLocalFile),
-              ShelfFileToolsSupport.tools(for: inputs).contains(tool) else { return }
+              ShelfFileToolsSupport.tools(for: inputs).contains(tool),
+              ShelfInstalledTools.detect().has(ShelfFileRoutes.engine(for: tool, inputs: inputs)) else { return }
         runningTitle = title
         let kind = ShelfFileKind(fileExtension: inputs[0].pathExtension)
         if ShelfFileToolsSupport.usesMediaService(tool, kind: kind) {
@@ -167,6 +168,7 @@ final class ShelfFileToolsService {
             case .noVideoTrack: return strings.mediaErrorNoVideo
             case .noQRCode: return ShelfFileToolsStrings.localized(language).noQRCode
             case .noSubject: return ShelfFileToolsStrings.localized(language).noSubject
+            case .toolMissing: return strings.mediaErrorUnsupported
             case .notSmaller: return strings.mediaResultGrewCaption
             }
         default: return error.localizedDescription

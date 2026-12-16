@@ -13,9 +13,13 @@ import Vision
 /// context menu never waits on the disk. Each tool reads the real content
 /// again when it runs and fails cleanly when the name was wrong.
 enum ShelfFileKind: Equatable {
-    case image, pdf, video, audio, other
+    case image, pdf, video, audio, document, subtitle, archive, other
 
     init(fileExtension: String) {
+        if let kind = ShelfFileRoutes.kind(forExtension: ShelfFileToolsSupport.normalizedExtension(fileExtension)) {
+            self = kind
+            return
+        }
         guard let type = UTType(filenameExtension: fileExtension.lowercased()) else {
             self = .other
             return
@@ -46,6 +50,7 @@ enum ShelfFileTool: Hashable {
     case removeAudio
     case extractAudio
     case joinVideos
+    case extractArchive
     case archiveZIP
 }
 
@@ -54,6 +59,7 @@ enum ShelfFileToolsError: Error, Equatable {
     case noVideoTrack
     case noQRCode
     case noSubject
+    case toolMissing
     case notSmaller
 }
 
@@ -138,18 +144,27 @@ enum ShelfFileToolsSupport {
         var tools: [ShelfFileTool]
         switch kind {
         case .image:
-            tools = conversions(imageTargets) + [.compress] + resizeSides.map { .resize($0) }
+            let extra = ShelfFileRoutes.systemImageTargets + ["webp", "avif"]
+            tools = conversions(imageTargets + extra) + [.compress] + resizeSides.map { .resize($0) }
                 + [.rotate(clockwise: false), .rotate(clockwise: true), .stripMetadata, .removeBackground, .readQRCode]
                 + (multiple ? [.combineIntoPDF] : [])
         case .pdf:
             tools = (multiple ? [.mergePDFs] : []) + [.splitPDF] + pageImageTargets.map { .exportPages($0) }
                 + [.compress, .rotate(clockwise: false), .rotate(clockwise: true), .stripMetadata]
+        case .video where ShelfFileRoutes.needsFFmpegToRead(sources):
+            tools = conversions(videoTargets + ShelfFileRoutes.ffmpegVideo)
         case .video:
             // The Media tools encode one clip at a time.
-            tools = conversions(videoTargets) + (multiple ? [.joinVideos] : [.compress, .makeGIF])
-                + [.removeAudio, .extractAudio]
+            tools = conversions(videoTargets + ShelfFileRoutes.ffmpegVideo)
+                + (multiple ? [.joinVideos] : [.compress, .makeGIF]) + [.removeAudio, .extractAudio]
         case .audio:
-            tools = conversions(audioTargets)
+            tools = conversions(audioTargets + ShelfFileRoutes.ffmpegAudio)
+        case .document:
+            tools = conversions(ShelfFileRoutes.documentTargets(for: sources))
+        case .subtitle:
+            tools = conversions(ShelfFileRoutes.subtitles + ["txt"])
+        case .archive:
+            tools = [.extractArchive] + conversions(ShelfFileRoutes.archiveTargets)
         case .other:
             tools = []
         }
@@ -160,7 +175,8 @@ enum ShelfFileToolsSupport {
     /// shelf's file tools themselves.
     static func usesMediaService(_ tool: ShelfFileTool, kind: ShelfFileKind) -> Bool {
         switch tool {
-        case .convert, .compress: return kind == .image || (kind == .video && tool == .compress)
+        case let .convert(ext): return kind == .image && imageTargets.contains(ext)
+        case .compress: return kind == .image || kind == .video
         case .resize, .makeGIF: return true
         default: return false
         }
@@ -234,7 +250,8 @@ enum ShelfFileToolsSupport {
 
     /// Runs one of the tools that do not go through the Media service. Each
     /// input that works keeps its output even when a later one fails.
-    static func run(_ tool: ShelfFileTool, inputs: [URL], job: ShelfFileToolsJob) -> ShelfFileToolsOutcome {
+    static func run(_ tool: ShelfFileTool, inputs: [URL], job: ShelfFileToolsJob,
+                    installed: ShelfInstalledTools = .detect()) -> ShelfFileToolsOutcome {
         var outcome = ShelfFileToolsOutcome()
         func each(_ body: (URL) throws -> URL) {
             for input in inputs {
@@ -257,7 +274,24 @@ enum ShelfFileToolsSupport {
             return outcome
         }
         let kind = ShelfFileKind(fileExtension: first.pathExtension)
+        let engine = ShelfFileRoutes.engine(for: tool, inputs: inputs)
+        guard installed.has(engine) else {
+            outcome.failure = ShelfFileToolsError.toolMissing
+            return outcome
+        }
         switch tool {
+        case let .convert(ext) where engine != .system || ![.video, .audio].contains(kind):
+            each { input in
+                try install(outputURL(for: input, fileExtension: ext), job: job) {
+                    try runConversion(input, to: $0, engine: engine, installed: installed, job: job)
+                }
+            }
+        case .extractArchive:
+            each { input in
+                try install(outputFolder(for: input), directory: true, job: job) {
+                    try extractArchive(input, into: $0, job: job)
+                }
+            }
         case let .convert(ext) where kind == .video:
             each { input in
                 try install(outputURL(for: input, fileExtension: ext), job: job) {

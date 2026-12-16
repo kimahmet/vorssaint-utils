@@ -28,6 +28,7 @@ enum ShelfFileToolsTests {
         audioChecks(suite, in: directory)
         videoChecks(suite, in: directory)
         runChecks(suite, in: directory)
+        routeChecks(suite, in: directory)
     }
 
     private static func url(_ name: String) -> URL { URL(fileURLWithPath: "/tmp/shelf/\(name)") }
@@ -36,7 +37,9 @@ enum ShelfFileToolsTests {
         suite.expect(ShelfFileKind(fileExtension: "HEIC") == .image && ShelfFileKind(fileExtension: "pdf") == .pdf
                      && ShelfFileKind(fileExtension: "m4a") == .audio && ShelfFileKind(fileExtension: "mp3") == .audio
                      && ShelfFileKind(fileExtension: "mp4") == .video && ShelfFileKind(fileExtension: "mov") == .video
-                     && ShelfFileKind(fileExtension: "zip") == .other && ShelfFileKind(fileExtension: "") == .other,
+                     && ShelfFileKind(fileExtension: "zip") == .archive && ShelfFileKind(fileExtension: "") == .other
+                     && ShelfFileKind(fileExtension: "MKV") == .video && ShelfFileKind(fileExtension: "ogg") == .audio
+                     && ShelfFileKind(fileExtension: "docx") == .document && ShelfFileKind(fileExtension: "srt") == .subtitle,
                      "shelf file kinds come from the name alone, audio before movie")
         let photo = ShelfFileToolsSupport.tools(for: [url("a.JPEG")])
         suite.expect(!photo.contains(.convert("jpg")) && photo.contains(.convert("png"))
@@ -61,8 +64,8 @@ enum ShelfFileToolsTests {
                      && !ShelfFileToolsSupport.tools(for: [url("a.mov")]).contains(.convert("mov")),
                      "the Media encoder's one-clip tools only appear for one clip")
         suite.expect(ShelfFileToolsSupport.tools(for: [url("a.mp3")])
-                     == ShelfFileToolsSupport.audioTargets.map { .convert($0) } + [.archiveZIP],
-                     "MP3 is read and converted to every format the system can write")
+                     == (ShelfFileToolsSupport.audioTargets + ["ogg", "opus", "wma"]).map { .convert($0) } + [.archiveZIP],
+                     "MP3 is read by the system and converted to every other audio format")
         suite.expect(ShelfFileToolsSupport.usesMediaService(.convert("png"), kind: .image)
                      && ShelfFileToolsSupport.usesMediaService(.compress, kind: .video)
                      && !ShelfFileToolsSupport.usesMediaService(.compress, kind: .pdf)
@@ -480,5 +483,92 @@ enum ShelfFileToolsTests {
         let qr = ShelfFileToolsSupport.run(.readQRCode, inputs: [good], job: job())
         suite.expect(qr.text == nil && (qr.failure as? ShelfFileToolsError) != nil,
                      "a QR read without a code reports it instead of shelving empty text")
+    }
+
+    // MARK: - Routes
+
+    private static func routeChecks(_ suite: TestSuite, in directory: URL) {
+        let none = ShelfInstalledTools.detect { _ in false }
+        let both = ShelfInstalledTools.detect { _ in true }
+        suite.expect(none == ShelfInstalledTools() && both.ffmpeg?.path == "/opt/homebrew/bin/ffmpeg"
+                     && both.libreOffice?.path == "/Applications/LibreOffice.app/Contents/MacOS/soffice"
+                     && none.has(.system) && !none.has(.ffmpeg),
+                     "installed programs are found at fixed places, Homebrew first, never on PATH")
+        func engine(_ tool: ShelfFileTool, _ names: String...) -> ShelfFileEngine {
+            ShelfFileRoutes.engine(for: tool, inputs: names.map(url))
+        }
+        suite.expect(engine(.convert("mkv"), "a.mov") == .ffmpeg && engine(.convert("mp4"), "a.mkv") == .ffmpeg
+                     && engine(.convert("mp4"), "a.mov") == .system && engine(.convert("mp3"), "a.wav") == .ffmpeg
+                     && engine(.convert("wav"), "a.mp3") == .system && engine(.convert("webp"), "a.png") == .ffmpeg
+                     && engine(.convert("tiff"), "a.png") == .system
+                     && engine(.convert("txt"), "a.docx") == .system && engine(.convert("pdf"), "a.docx") == .libreOffice
+                     && engine(.convert("csv"), "a.xlsx") == .libreOffice && engine(.convert("vtt"), "a.srt") == .system,
+                     "each route names the engine it needs, macOS wherever macOS can do it")
+        let mkv = ShelfFileToolsSupport.tools(for: [url("a.mkv")])
+        suite.expect(mkv.contains(.convert("mp4")) && !mkv.contains(.compress) && !mkv.contains(.removeAudio)
+                     && ShelfFileToolsSupport.tools(for: [url("a.zip")]).first == .extractArchive
+                     && ShelfFileToolsSupport.tools(for: [url("a.docx")]).contains(.convert("pdf"))
+                     && ShelfFileToolsSupport.tools(for: [url("a.pptx")]) == [.convert("pdf"), .archiveZIP],
+                     "formats AVFoundation cannot read only offer conversions; archives offer extraction")
+        let missing = ShelfFileToolsSupport.run(.convert("mp4"), inputs: [url("a.mkv")], job: job(), installed: none)
+        suite.expect(missing.files.isEmpty && missing.failure as? ShelfFileToolsError == .toolMissing,
+                     "a route whose program is missing refuses to run")
+
+        let srt = "1\r\n00:00:01,500 --> 00:00:03,000\r\nHello\r\n\r\n2\r\n00:00:04,000 --> 00:00:05,250\r\nTwo\r\nlines\r\n"
+        let vtt = ShelfFileToolsSupport.subtitles(srt, to: "vtt")
+        suite.expect(vtt == "WEBVTT\n\n00:00:01.500 --> 00:00:03.000\nHello\n\n00:00:04.000 --> 00:00:05.250\nTwo\nlines\n"
+                     && ShelfFileToolsSupport.subtitles(vtt, to: "srt").hasPrefix("1\n00:00:01,500 --> 00:00:03,000\nHello")
+                     && ShelfFileToolsSupport.subtitles("WEBVTT\n\n00:01.000 --> 00:02.000 align:start\nHi\n", to: "srt")
+                         == "1\n00:00:01,000 --> 00:00:02,000\nHi\n"
+                     && ShelfFileToolsSupport.subtitles(srt, to: "txt") == "Hello\nTwo\nlines\n",
+                     "subtitles move between SubRip, WebVTT and plain text with their times")
+
+        let note = directory.appendingPathComponent("note.txt")
+        try? "Shelf note".write(to: note, atomically: true, encoding: .utf8)
+        let html = ShelfFileToolsSupport.run(.convert("html"), inputs: [note], job: job(), installed: none)
+        suite.expect(html.files.count == 1
+                     && ((try? String(contentsOf: html.files[0], encoding: .utf8)) ?? "").contains("Shelf note"),
+                     "documents convert with the system's textutil")
+
+        let png = directory.appendingPathComponent("route.png")
+        writeImage(solidImage(width: 12, height: 6), to: png, type: .png)
+        let tiff = ShelfFileToolsSupport.run(.convert("tiff"), inputs: [png], job: job(), installed: none)
+        suite.expect(tiff.files.map(\.lastPathComponent) == ["route.tiff"]
+                     && properties(tiff.files[0])[kCGImagePropertyPixelWidth] as? Int == 12,
+                     "images convert to TIFF with ImageIO alone")
+
+        let folder = directory.appendingPathComponent("bundle", isDirectory: true)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try? "inside".write(to: folder.appendingPathComponent("inside.txt"), atomically: true, encoding: .utf8)
+        let zip = directory.appendingPathComponent("bundle.zip")
+        try? ShelfFileToolsSupport.runTool(URL(fileURLWithPath: "/usr/bin/ditto"),
+                                           ["-c", "-k", "--keepParent", folder.path, zip.path], job: job())
+        let extracted = ShelfFileToolsSupport.run(.extractArchive, inputs: [zip], job: job(), installed: none)
+        suite.expect(extracted.files.count == 1 && FileManager.default.fileExists(
+            atPath: extracted.files[0].appendingPathComponent("bundle/inside.txt").path),
+                     "archives extract into a new folder beside them")
+        let tgz = ShelfFileToolsSupport.run(.convert("tgz"), inputs: [zip], job: job(), installed: none)
+        let listed = directory.appendingPathComponent("listed", isDirectory: true)
+        try? FileManager.default.createDirectory(at: listed, withIntermediateDirectories: true)
+        if let output = tgz.files.first { try? ShelfFileToolsSupport.extractArchive(output, into: listed, job: job()) }
+        suite.expect(tgz.files.map(\.lastPathComponent) == ["bundle.tgz"]
+                     && FileManager.default.fileExists(atPath: listed.appendingPathComponent("bundle/inside.txt").path),
+                     "a ZIP repacks as a gzipped tarball with the same contents")
+
+        let stopped = job()
+        stopped.cancel()
+        suite.expect((try? ShelfFileToolsSupport.runTool(URL(fileURLWithPath: "/bin/sleep"), ["5"], job: stopped))
+                     == nil, "a cancelled job never starts its program")
+
+        // Runs only where FFmpeg is installed; the routes above never need it.
+        let installed = ShelfInstalledTools.detect()
+        if installed.ffmpeg != nil {
+            let tone = directory.appendingPathComponent("route-tone.wav")
+            writeTone(to: tone)
+            let mp3 = ShelfFileToolsSupport.run(.convert("mp3"), inputs: [tone], job: job(), installed: installed)
+            suite.expect(mp3.files.map(\.lastPathComponent) == ["route-tone.mp3"]
+                         && ((try? AVAudioFile(forReading: mp3.files[0]))?.length ?? 0) > 10_000,
+                         "an installed FFmpeg writes MP3")
+        }
     }
 }

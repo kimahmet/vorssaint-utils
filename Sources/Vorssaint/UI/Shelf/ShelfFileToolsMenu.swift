@@ -27,6 +27,8 @@ enum ShelfFileToolsMenu {
         let item = NSMenuItem(title: strings.menuTitle, action: nil, keyEquivalent: "")
         item.image = NSImage(systemSymbolName: AppFeature.shelfFileTools.symbolName, accessibilityDescription: nil)
         let submenu = NSMenu(title: strings.menuTitle)
+        // Routes whose program is missing stay listed, disabled.
+        submenu.autoenablesItems = false
         item.submenu = submenu
         if service.isRunning {
             let running = NSMenuItem(title: L10n.shared.s.mediaRunning, action: nil, keyEquivalent: "")
@@ -37,12 +39,19 @@ enum ShelfFileToolsMenu {
             submenu.addItem(stop)
             return item
         }
+        let installed = ShelfInstalledTools.detect()
         var resize: NSMenu?
         for tool in tools {
+            let engine = ShelfFileRoutes.engine(for: tool, inputs: urls)
             let title = title(for: tool, strings: strings)
-            let row = NSMenuItem(title: title, action: run, keyEquivalent: "")
+            let row = NSMenuItem(title: engine == .system ? title : "\(title) · \(engine.displayName)",
+                                 action: run, keyEquivalent: "")
             row.target = target
             row.representedObject = Request(tool: tool, title: title, urls: urls)
+            if !installed.has(engine) {
+                row.isEnabled = false
+                row.toolTip = String(format: strings.toolMissingFormat, engine.displayName)
+            }
             if case let .resize(side) = tool {
                 if resize == nil {
                     let group = NSMenuItem(title: strings.resize, action: nil, keyEquivalent: "")
@@ -54,7 +63,7 @@ enum ShelfFileToolsMenu {
                 resize?.addItem(row)
                 continue
             }
-            if tool == .compress || tool == .archiveZIP, !submenu.items.isEmpty { submenu.addItem(.separator()) }
+            if tool == .compress || tool == .archiveZIP || tool == .extractArchive, !submenu.items.isEmpty { submenu.addItem(.separator()) }
             submenu.addItem(row)
         }
         return item
@@ -78,6 +87,7 @@ enum ShelfFileToolsMenu {
         case .removeAudio: return strings.removeAudio
         case .extractAudio: return strings.extractAudio
         case .joinVideos: return strings.joinVideos
+        case .extractArchive: return strings.extractArchive
         case .archiveZIP: return strings.archiveZIP
         }
     }

@@ -499,6 +499,8 @@ if (( TEST )); then
         Sources/Vorssaint/Services/Shelf/ShelfFilePromiseTransfer.swift
         Sources/Vorssaint/Core/ShelfPromiseDeliveryStrings.swift
         Sources/Vorssaint/Services/Shelf/ShelfFileToolsSupport.swift
+        Sources/Vorssaint/Services/Shelf/ShelfFileToolsRoutes.swift
+        Sources/Vorssaint/Services/Shelf/ShelfFileToolsConverters.swift
         Sources/Vorssaint/Core/ShelfFileToolsStrings.swift
         Sources/Vorssaint/Services/Finder/FinderRenameSupport.swift
         Sources/Vorssaint/Services/Update/UpdateInstallerSupport.swift
