@@ -31,6 +31,11 @@ struct ShelfFileToolsStrings {
     let archiveZIP: String
     let extractArchive: String
     let toolMissingFormat: String
+    let autoEnhance: String
+    let blackAndWhite: String
+    let collage: String
+    let snapshots: String
+    let waveform: String
 
     static func localized(_ language: AppLanguage) -> ShelfFileToolsStrings {
         switch language {
@@ -82,7 +87,12 @@ extension ShelfFileToolsStrings {
         makeStereo: "Convert to Stereo",
         archiveZIP: "Create ZIP Archive",
         extractArchive: "Extract Archive",
-        toolMissingFormat: "%@ is not installed on this Mac"
+        toolMissingFormat: "%@ is not installed on this Mac",
+        autoEnhance: "Auto Enhance",
+        blackAndWhite: "Black & White",
+        collage: "Make Collage",
+        snapshots: "Save Snapshots",
+        waveform: "Waveform Image"
     )
 
     static let nl = ShelfFileToolsStrings(
@@ -110,7 +120,12 @@ extension ShelfFileToolsStrings {
         makeStereo: "Zet om naar stereo",
         archiveZIP: "Maak zip-archief",
         extractArchive: "Pak archief uit",
-        toolMissingFormat: "%@ is niet geïnstalleerd op deze Mac"
+        toolMissingFormat: "%@ is niet geïnstalleerd op deze Mac",
+        autoEnhance: "Verbeter automatisch",
+        blackAndWhite: "Zwart-wit",
+        collage: "Maak collage",
+        snapshots: "Bewaar momentopnamen",
+        waveform: "Golfvormafbeelding"
     )
 
     static let ptBR = ShelfFileToolsStrings(
@@ -138,7 +153,12 @@ extension ShelfFileToolsStrings {
         makeStereo: "Converter para estéreo",
         archiveZIP: "Criar arquivo ZIP",
         extractArchive: "Extrair arquivo compactado",
-        toolMissingFormat: "%@ não está instalado neste Mac"
+        toolMissingFormat: "%@ não está instalado neste Mac",
+        autoEnhance: "Melhorar automaticamente",
+        blackAndWhite: "Preto e branco",
+        collage: "Criar colagem",
+        snapshots: "Salvar instantâneos",
+        waveform: "Imagem da forma de onda"
     )
 
     static let tr = ShelfFileToolsStrings(
@@ -166,7 +186,12 @@ extension ShelfFileToolsStrings {
         makeStereo: "Stereo’ya dönüştür",
         archiveZIP: "ZIP arşivi oluştur",
         extractArchive: "Arşivi aç",
-        toolMissingFormat: "%@ bu Mac’te yüklü değil"
+        toolMissingFormat: "%@ bu Mac’te yüklü değil",
+        autoEnhance: "Otomatik iyileştir",
+        blackAndWhite: "Siyah beyaz",
+        collage: "Kolaj yap",
+        snapshots: "Kareleri kaydet",
+        waveform: "Dalga formu görseli"
     )
 
     static let ru = ShelfFileToolsStrings(
@@ -194,7 +219,12 @@ extension ShelfFileToolsStrings {
         makeStereo: "Преобразовать в стерео",
         archiveZIP: "Создать ZIP-архив",
         extractArchive: "Распаковать архив",
-        toolMissingFormat: "%@ не установлен на этом Mac"
+        toolMissingFormat: "%@ не установлен на этом Mac",
+        autoEnhance: "Автоулучшение",
+        blackAndWhite: "Чёрно-белое",
+        collage: "Создать коллаж",
+        snapshots: "Сохранить кадры",
+        waveform: "Изображение волны"
     )
 
     static let es = ShelfFileToolsStrings(
@@ -222,7 +252,12 @@ extension ShelfFileToolsStrings {
         makeStereo: "Convertir a estéreo",
         archiveZIP: "Crear archivo ZIP",
         extractArchive: "Extraer archivo comprimido",
-        toolMissingFormat: "%@ no está instalado en este Mac"
+        toolMissingFormat: "%@ no está instalado en este Mac",
+        autoEnhance: "Mejorar automáticamente",
+        blackAndWhite: "Blanco y negro",
+        collage: "Crear collage",
+        snapshots: "Guardar fotogramas",
+        waveform: "Imagen de forma de onda"
     )
 
     static let ca = ShelfFileToolsStrings(
@@ -250,7 +285,12 @@ extension ShelfFileToolsStrings {
         makeStereo: "Converteix a estèreo",
         archiveZIP: "Crea un arxiu ZIP",
         extractArchive: "Extreu l’arxiu",
-        toolMissingFormat: "%@ no està instal·lat en aquest Mac"
+        toolMissingFormat: "%@ no està instal·lat en aquest Mac",
+        autoEnhance: "Millora automàticament",
+        blackAndWhite: "Blanc i negre",
+        collage: "Crea un collage",
+        snapshots: "Desa fotogrames",
+        waveform: "Imatge de la forma d’ona"
     )
 
     static let sk = ShelfFileToolsStrings(
@@ -278,7 +318,12 @@ extension ShelfFileToolsStrings {
         makeStereo: "Previesť na stereo",
         archiveZIP: "Vytvoriť archív ZIP",
         extractArchive: "Rozbaliť archív",
-        toolMissingFormat: "%@ nie je v tomto Macu nainštalovaný"
+        toolMissingFormat: "%@ nie je v tomto Macu nainštalovaný",
+        autoEnhance: "Automaticky vylepšiť",
+        blackAndWhite: "Čiernobiele",
+        collage: "Vytvoriť koláž",
+        snapshots: "Uložiť snímky",
+        waveform: "Obrázok priebehu zvuku"
     )
 
     static let cs = ShelfFileToolsStrings(
@@ -306,7 +351,12 @@ extension ShelfFileToolsStrings {
         makeStereo: "Převést na stereo",
         archiveZIP: "Vytvořit archiv ZIP",
         extractArchive: "Rozbalit archiv",
-        toolMissingFormat: "%@ není v tomto Macu nainstalován"
+        toolMissingFormat: "%@ není v tomto Macu nainstalován",
+        autoEnhance: "Automaticky vylepšit",
+        blackAndWhite: "Černobílé",
+        collage: "Vytvořit koláž",
+        snapshots: "Uložit snímky",
+        waveform: "Obrázek průběhu zvuku"
     )
 
     static let de = ShelfFileToolsStrings(
@@ -334,7 +384,12 @@ extension ShelfFileToolsStrings {
         makeStereo: "In Stereo umwandeln",
         archiveZIP: "ZIP-Archiv erstellen",
         extractArchive: "Archiv entpacken",
-        toolMissingFormat: "%@ ist auf diesem Mac nicht installiert"
+        toolMissingFormat: "%@ ist auf diesem Mac nicht installiert",
+        autoEnhance: "Automatisch verbessern",
+        blackAndWhite: "Schwarzweiß",
+        collage: "Collage erstellen",
+        snapshots: "Standbilder sichern",
+        waveform: "Wellenform als Bild"
     )
 
     static let fr = ShelfFileToolsStrings(
@@ -362,7 +417,12 @@ extension ShelfFileToolsStrings {
         makeStereo: "Convertir en stéréo",
         archiveZIP: "Créer une archive ZIP",
         extractArchive: "Extraire l’archive",
-        toolMissingFormat: "%@ n’est pas installé sur ce Mac"
+        toolMissingFormat: "%@ n’est pas installé sur ce Mac",
+        autoEnhance: "Améliorer automatiquement",
+        blackAndWhite: "Noir et blanc",
+        collage: "Créer un collage",
+        snapshots: "Enregistrer des images fixes",
+        waveform: "Image de la forme d’onde"
     )
 
     static let it = ShelfFileToolsStrings(
@@ -390,7 +450,12 @@ extension ShelfFileToolsStrings {
         makeStereo: "Converti in stereo",
         archiveZIP: "Crea archivio ZIP",
         extractArchive: "Estrai archivio",
-        toolMissingFormat: "%@ non è installato su questo Mac"
+        toolMissingFormat: "%@ non è installato su questo Mac",
+        autoEnhance: "Migliora automaticamente",
+        blackAndWhite: "Bianco e nero",
+        collage: "Crea collage",
+        snapshots: "Salva fotogrammi",
+        waveform: "Immagine della forma d’onda"
     )
 
     static let ja = ShelfFileToolsStrings(
@@ -418,7 +483,12 @@ extension ShelfFileToolsStrings {
         makeStereo: "ステレオに変換",
         archiveZIP: "ZIPアーカイブを作成",
         extractArchive: "アーカイブを展開",
-        toolMissingFormat: "%@はこのMacにインストールされていません"
+        toolMissingFormat: "%@はこのMacにインストールされていません",
+        autoEnhance: "自動補正",
+        blackAndWhite: "白黒",
+        collage: "コラージュを作成",
+        snapshots: "スナップショットを保存",
+        waveform: "波形画像"
     )
 
     static let ko = ShelfFileToolsStrings(
@@ -446,7 +516,12 @@ extension ShelfFileToolsStrings {
         makeStereo: "스테레오로 변환",
         archiveZIP: "ZIP 아카이브 만들기",
         extractArchive: "압축 풀기",
-        toolMissingFormat: "이 Mac에 %@이(가) 설치되어 있지 않습니다"
+        toolMissingFormat: "이 Mac에 %@이(가) 설치되어 있지 않습니다",
+        autoEnhance: "자동 보정",
+        blackAndWhite: "흑백",
+        collage: "콜라주 만들기",
+        snapshots: "스냅샷 저장",
+        waveform: "파형 이미지"
     )
 
     static let zhHans = ShelfFileToolsStrings(
@@ -474,7 +549,12 @@ extension ShelfFileToolsStrings {
         makeStereo: "转换为立体声",
         archiveZIP: "创建 ZIP 归档",
         extractArchive: "解压归档",
-        toolMissingFormat: "此 Mac 未安装 %@"
+        toolMissingFormat: "此 Mac 未安装 %@",
+        autoEnhance: "自动增强",
+        blackAndWhite: "黑白",
+        collage: "制作拼贴",
+        snapshots: "存储快照",
+        waveform: "波形图像"
     )
 
     static let zhTW = ShelfFileToolsStrings(
@@ -502,7 +582,12 @@ extension ShelfFileToolsStrings {
         makeStereo: "轉換為立體聲",
         archiveZIP: "建立 ZIP 封存檔",
         extractArchive: "解壓縮封存檔",
-        toolMissingFormat: "這部 Mac 未安裝 %@"
+        toolMissingFormat: "這部 Mac 未安裝 %@",
+        autoEnhance: "自動增強",
+        blackAndWhite: "黑白",
+        collage: "製作拼貼",
+        snapshots: "儲存快照",
+        waveform: "波形影像"
     )
 
     static let zhHK = ShelfFileToolsStrings(
@@ -530,7 +615,12 @@ extension ShelfFileToolsStrings {
         makeStereo: "轉換為立體聲",
         archiveZIP: "建立 ZIP 壓縮檔",
         extractArchive: "解壓縮封存檔",
-        toolMissingFormat: "這部 Mac 未安裝 %@"
+        toolMissingFormat: "這部 Mac 未安裝 %@",
+        autoEnhance: "自動增強",
+        blackAndWhite: "黑白",
+        collage: "製作拼貼",
+        snapshots: "儲存快照",
+        waveform: "波形影像"
     )
 
     static let uk = ShelfFileToolsStrings(
@@ -558,6 +648,11 @@ extension ShelfFileToolsStrings {
         makeStereo: "Перетворити на стерео",
         archiveZIP: "Створити ZIP-архів",
         extractArchive: "Розпакувати архів",
-        toolMissingFormat: "%@ не встановлено на цьому Mac"
+        toolMissingFormat: "%@ не встановлено на цьому Mac",
+        autoEnhance: "Автопокращення",
+        blackAndWhite: "Чорно-біле",
+        collage: "Створити колаж",
+        snapshots: "Зберегти кадри",
+        waveform: "Зображення хвилі"
     )
 }

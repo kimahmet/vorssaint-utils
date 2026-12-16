@@ -54,6 +54,11 @@ enum ShelfFileTool: Hashable {
     case audioChannels(Int)
     case extractArchive
     case archiveZIP
+    case autoEnhance
+    case blackAndWhite
+    case collage
+    case snapshots
+    case waveform
 }
 
 enum ShelfFileToolsError: Error, Equatable {
@@ -149,7 +154,7 @@ enum ShelfFileToolsSupport {
             let extra = ShelfFileRoutes.systemImageTargets + ["webp", "avif"]
             tools = conversions(imageTargets + extra) + [.compress] + resizeSides.map { .resize($0) }
                 + [.rotate(clockwise: false), .rotate(clockwise: true), .stripMetadata, .removeBackground, .readQRCode]
-                + (multiple ? [.combineIntoPDF] : [])
+                + [.autoEnhance, .blackAndWhite] + (multiple ? [.combineIntoPDF, .collage] : [])
         case .pdf:
             tools = (multiple ? [.mergePDFs] : []) + [.splitPDF] + pageImageTargets.map { .exportPages($0) }
                 + [.compress, .rotate(clockwise: false), .rotate(clockwise: true), .stripMetadata]
@@ -158,13 +163,14 @@ enum ShelfFileToolsSupport {
         case .video:
             // The Media tools encode one clip at a time.
             tools = conversions(videoTargets + ShelfFileRoutes.ffmpegVideo)
-                + (multiple ? [.joinVideos] : [.compress, .makeGIF]) + [.removeAudio, .extractAudio, .stripMetadata]
+                + (multiple ? [.joinVideos] : [.compress, .makeGIF, .snapshots]) + [.removeAudio, .extractAudio, .stripMetadata]
         case .audio where ShelfFileRoutes.needsFFmpegToRead(sources):
             tools = conversions(audioTargets + ShelfFileRoutes.ffmpegAudio)
         case .audio:
             // shortcut: metadata removal copies streams, which only works for M4A here.
             tools = conversions(audioTargets + ShelfFileRoutes.ffmpegAudio)
-                + [.normalizeVolume, .audioChannels(1), .audioChannels(2)] + (sources == ["m4a"] ? [.stripMetadata] : [])
+                + [.normalizeVolume, .audioChannels(1), .audioChannels(2), .waveform]
+                + (sources == ["m4a"] ? [.stripMetadata] : [])
         case .document:
             tools = conversions(ShelfFileRoutes.documentTargets(for: sources))
         case .subtitle:
@@ -406,6 +412,30 @@ enum ShelfFileToolsSupport {
             whole {
                 try install(outputURL(for: first, fileExtension: "mp4"), job: job) {
                     try joinVideos(inputs, to: $0, job: job)
+                }
+            }
+        case .autoEnhance, .blackAndWhite:
+            each { input in
+                try install(outputURL(for: input, fileExtension: editedImageExtension(for: input)), job: job) {
+                    try editPhoto(input, to: $0, blackAndWhite: tool == .blackAndWhite)
+                }
+            }
+        case .collage:
+            whole {
+                try install(outputURL(for: first, fileExtension: "jpg"), job: job) {
+                    try makeCollage(inputs, to: $0, job: job)
+                }
+            }
+        case .snapshots:
+            each { input in
+                try install(outputFolder(for: input), directory: true, job: job) {
+                    try saveSnapshots(input, into: $0, job: job)
+                }
+            }
+        case .waveform:
+            each { input in
+                try install(outputURL(for: input, fileExtension: "png"), job: job) {
+                    try drawWaveform(input, to: $0, job: job)
                 }
             }
         // The Media service and the island's archiver run these.

@@ -502,6 +502,7 @@ if (( TEST )); then
         Sources/Vorssaint/Services/Shelf/ShelfFileToolsRoutes.swift
         Sources/Vorssaint/Services/Shelf/ShelfFileToolsConverters.swift
         Sources/Vorssaint/Services/Shelf/ShelfFileToolsAudio.swift
+        Sources/Vorssaint/Services/Shelf/ShelfFileToolsEdits.swift
         Sources/Vorssaint/Core/ShelfFileToolsStrings.swift
         Sources/Vorssaint/Services/Finder/FinderRenameSupport.swift
         Sources/Vorssaint/Services/Update/UpdateInstallerSupport.swift

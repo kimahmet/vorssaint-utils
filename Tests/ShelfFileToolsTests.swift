@@ -29,6 +29,43 @@ enum ShelfFileToolsTests {
         videoChecks(suite, in: directory)
         runChecks(suite, in: directory)
         routeChecks(suite, in: directory)
+        editChecks(suite, in: directory)
+    }
+
+    private static func editChecks(_ suite: TestSuite, in directory: URL) {
+        let red = directory.appendingPathComponent("look.png")
+        let wide = directory.appendingPathComponent("look-wide.jpg")
+        writeImage(solidImage(width: 40, height: 30), to: red, type: .png)
+        writeImage(solidImage(width: 90, height: 20), to: wide, type: .jpeg)
+        let noir = ShelfFileToolsSupport.run(.blackAndWhite, inputs: [red], job: job())
+        let gray = noir.files.first.flatMap { CGImageSourceCreateWithURL($0 as CFURL, nil) }
+            .flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) }
+        suite.expect(noir.failure == nil && noir.files.first?.pathExtension == "png" && gray.map(centerRed) == false,
+                     "black and white turns a red picture gray and keeps PNG")
+        let enhanced = ShelfFileToolsSupport.run(.autoEnhance, inputs: [wide], job: job())
+        suite.expect(enhanced.failure == nil && enhanced.files.first?.pathExtension == "jpg"
+                     && properties(enhanced.files[0])[kCGImagePropertyPixelWidth] as? Int == 90,
+                     "auto enhance writes the same size in the same format")
+        let collage = ShelfFileToolsSupport.run(.collage, inputs: [red, wide, red], job: job())
+        let cell = ShelfFileToolsSupport.collageCell, gap = ShelfFileToolsSupport.collageGap
+        let collageProperties = collage.files.first.map(properties) ?? [:]
+        suite.expect(collage.failure == nil && collage.files.count == 1
+                     && collageProperties[kCGImagePropertyPixelWidth] as? Int == 2 * cell + 3 * gap
+                     && collageProperties[kCGImagePropertyPixelHeight] as? Int == 2 * cell + 3 * gap,
+                     "three pictures make one 2 by 2 collage")
+        let tone = directory.appendingPathComponent("wave.wav")
+        writeTone(to: tone)
+        let wave = ShelfFileToolsSupport.run(.waveform, inputs: [tone], job: job())
+        let waveProperties = wave.files.first.map(properties) ?? [:]
+        let peaks = (try? ShelfFileToolsSupport.waveformPeaks(of: tone, columns: 10, job: job())) ?? []
+        suite.expect(wave.failure == nil
+                     && waveProperties[kCGImagePropertyPixelWidth] as? Int == ShelfFileToolsSupport.waveformSize.width
+                     && peaks.count == 10 && peaks.allSatisfy { $0 > 0.1 && $0 <= 1 },
+                     "a tone draws a full-width waveform with a peak in every column")
+        let cancelled = ShelfFileToolsJob()
+        cancelled.cancel()
+        suite.expect(ShelfFileToolsSupport.run(.collage, inputs: [red, wide], job: cancelled).files.isEmpty,
+                     "a cancelled collage leaves no file")
     }
 
     private static func url(_ name: String) -> URL { URL(fileURLWithPath: "/tmp/shelf/\(name)") }
@@ -49,6 +86,18 @@ enum ShelfFileToolsTests {
                      && !photo.contains(.combineIntoPDF) && photo.last == .archiveZIP,
                      "one photo offers conversions to other formats, QR reading and an archive")
         let photos = ShelfFileToolsSupport.tools(for: [url("a.jpg"), url("b.png")])
+        suite.expect(photo.contains(.autoEnhance) && photo.contains(.blackAndWhite) && !photo.contains(.collage)
+                     && photos.contains(.collage)
+                     && ShelfFileToolsSupport.tools(for: [url("a.mov")]).contains(.snapshots)
+                     && !ShelfFileToolsSupport.tools(for: [url("a.mov"), url("b.mov")]).contains(.snapshots),
+                     "photo looks for any image, a collage for several, snapshots for one clip")
+        suite.expect(ShelfFileToolsSupport.collageGrid(count: 1) == (1, 1)
+                     && ShelfFileToolsSupport.collageGrid(count: 2) == (2, 1)
+                     && ShelfFileToolsSupport.collageGrid(count: 5) == (3, 2)
+                     && ShelfFileToolsSupport.collageGrid(count: 9) == (3, 3)
+                     && ShelfFileToolsSupport.snapshotTimes(duration: 7) == [1, 2, 3, 4, 5, 6]
+                     && ShelfFileToolsSupport.snapshotTimes(duration: 0).isEmpty,
+                     "the collage grid stays near square and snapshots skip the first and last frame")
         suite.expect(photos.contains(.combineIntoPDF) && photos.contains(.convert("jpg")),
                      "several photos can be combined, and mixed formats can all become JPEG")
         suite.expect(ShelfFileToolsSupport.tools(for: [url("a.jpg"), url("b.pdf")]) == [.archiveZIP]
@@ -65,7 +114,7 @@ enum ShelfFileToolsTests {
                      "the Media encoder's one-clip tools only appear for one clip")
         suite.expect(ShelfFileToolsSupport.tools(for: [url("a.mp3")])
                      == (ShelfFileToolsSupport.audioTargets + ["ogg", "opus", "wma"]).map { .convert($0) }
-                        + [.normalizeVolume, .audioChannels(1), .audioChannels(2), .archiveZIP],
+                        + [.normalizeVolume, .audioChannels(1), .audioChannels(2), .waveform, .archiveZIP],
                      "MP3 is read by the system and converted to every other audio format")
         suite.expect(ShelfFileToolsSupport.usesMediaService(.convert("png"), kind: .image)
                      && ShelfFileToolsSupport.usesMediaService(.compress, kind: .video)
@@ -425,6 +474,11 @@ enum ShelfFileToolsTests {
             suite.expect(false, "the video fixture could be written")
             return
         }
+        let snapshots = ShelfFileToolsSupport.run(.snapshots, inputs: [clip], job: job())
+        let frames = snapshots.files.first.flatMap { try? FileManager.default.contentsOfDirectory(atPath: $0.path) } ?? []
+        suite.expect(snapshots.failure == nil && frames.filter { $0.hasSuffix(".png") }.count
+                     == ShelfFileToolsSupport.snapshotCount,
+                     "snapshots save evenly spaced PNG frames into one folder (\(frames.count))")
         let mp4 = directory.appendingPathComponent("clip.mp4")
         do {
             try ShelfFileToolsSupport.convertVideo(clip, to: mp4, job: job())
