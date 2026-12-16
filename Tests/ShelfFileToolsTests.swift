@@ -488,10 +488,13 @@ enum ShelfFileToolsTests {
     // MARK: - Routes
 
     private static func routeChecks(_ suite: TestSuite, in directory: URL) {
-        let none = ShelfInstalledTools.detect { _ in false }
-        let both = ShelfInstalledTools.detect { _ in true }
+        let none = ShelfInstalledTools.detect(isExecutable: { _ in false }, registeredLibreOffice: { nil })
+        let both = ShelfInstalledTools.detect(isExecutable: { _ in true }, registeredLibreOffice: { nil })
+        let moved = ShelfInstalledTools.detect(isExecutable: { _ in true },
+                                               registeredLibreOffice: { "/Applications/a/LibreOffice.app/Contents/MacOS/soffice" })
         suite.expect(none == ShelfInstalledTools() && both.ffmpeg?.path == "/opt/homebrew/bin/ffmpeg"
                      && both.libreOffice?.path == "/Applications/LibreOffice.app/Contents/MacOS/soffice"
+                     && moved.libreOffice?.path == "/Applications/a/LibreOffice.app/Contents/MacOS/soffice"
                      && none.has(.system) && !none.has(.ffmpeg),
                      "installed programs are found at fixed places, Homebrew first, never on PATH")
         func engine(_ tool: ShelfFileTool, _ names: String...) -> ShelfFileEngine {
@@ -501,7 +504,8 @@ enum ShelfFileToolsTests {
                      && engine(.convert("mp4"), "a.mov") == .system && engine(.convert("mp3"), "a.wav") == .ffmpeg
                      && engine(.convert("wav"), "a.mp3") == .system && engine(.convert("webp"), "a.png") == .ffmpeg
                      && engine(.convert("tiff"), "a.png") == .system
-                     && engine(.convert("txt"), "a.docx") == .system && engine(.convert("pdf"), "a.docx") == .libreOffice
+                     && engine(.convert("txt"), "a.docx") == .system && engine(.convert("pdf"), "a.docx") == .system
+                     && engine(.convert("pdf"), "a.pptx") == .libreOffice
                      && engine(.convert("csv"), "a.xlsx") == .libreOffice && engine(.convert("vtt"), "a.srt") == .system,
                      "each route names the engine it needs, macOS wherever macOS can do it")
         let mkv = ShelfFileToolsSupport.tools(for: [url("a.mkv")])
@@ -529,6 +533,11 @@ enum ShelfFileToolsTests {
         suite.expect(html.files.count == 1
                      && ((try? String(contentsOf: html.files[0], encoding: .utf8)) ?? "").contains("Shelf note"),
                      "documents convert with the system's textutil")
+        try? String(repeating: "A line of a long shelf note.\n", count: 200).write(to: note, atomically: true, encoding: .utf8)
+        let printed = ShelfFileToolsSupport.run(.convert("pdf"), inputs: [note], job: job(), installed: none)
+        let printedPages = printed.files.first.flatMap { PDFDocument(url: $0) }?.pageCount ?? 0
+        suite.expect(printed.files.map(\.lastPathComponent) == ["note.pdf"] && printedPages >= 3,
+                     "a text document prints to paged PDF without LibreOffice (\(printedPages) pages)")
 
         let png = directory.appendingPathComponent("route.png")
         writeImage(solidImage(width: 12, height: 6), to: png, type: .png)

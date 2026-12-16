@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vorssaint
 
-import Foundation
+import AppKit
+import CoreText
 import ImageIO
 import UniformTypeIdentifiers
 
@@ -42,6 +43,8 @@ extension ShelfFileToolsSupport {
             try convertWithLibreOffice(soffice, input, to: output, job: job)
         case .system:
             switch ShelfFileKind(fileExtension: input.pathExtension) {
+            case .document where target == "pdf":
+                try printDocument(input, to: output, job: job)
             case .document:
                 try runTool(URL(fileURLWithPath: "/usr/bin/textutil"),
                             ["-convert", target, "-output", output.path, input.path], job: job)
@@ -72,6 +75,36 @@ extension ShelfFileToolsSupport {
             .appendingPathExtension(output.pathExtension)
         guard FileManager.default.fileExists(atPath: produced.path) else { throw ShelfFileToolsError.unsupported }
         try FileManager.default.moveItem(at: produced, to: output)
+    }
+
+    /// A text document as paged PDF, US Letter with one-inch margins. textutil
+    /// turns every format it reads into RTF first, because loading HTML into
+    /// an attributed string needs the main thread and RTF does not.
+    static func printDocument(_ input: URL, to output: URL, job: ShelfFileToolsJob) throws {
+        let rtf = FileManager.default.temporaryDirectory
+            .appendingPathComponent("vorssaint-print-\(UUID().uuidString).rtf")
+        defer { try? FileManager.default.removeItem(at: rtf) }
+        try runTool(URL(fileURLWithPath: "/usr/bin/textutil"),
+                    ["-convert", "rtf", "-output", rtf.path, input.path], job: job)
+        guard let text = try? NSAttributedString(url: rtf, options: [.documentType: NSAttributedString.DocumentType.rtf],
+                                                 documentAttributes: nil) else { throw ShelfFileToolsError.unsupported }
+        var page = CGRect(x: 0, y: 0, width: 612, height: 792)
+        guard let context = CGContext(output as CFURL, mediaBox: &page, nil) else { throw ShelfFileToolsError.unsupported }
+        let framesetter = CTFramesetterCreateWithAttributedString(text)
+        let path = CGPath(rect: page.insetBy(dx: 72, dy: 72), transform: nil)
+        var start = 0
+        repeat {
+            try job.check()
+            context.beginPDFPage(nil)
+            let frame = CTFramesetterCreateFrame(framesetter, CFRange(location: start, length: 0), path, nil)
+            CTFrameDraw(frame, context)
+            context.endPDFPage()
+            let shown = CTFrameGetVisibleStringRange(frame).length
+            // A frame that fits nothing (an image too tall) would loop forever.
+            guard shown > 0 else { break }
+            start += shown
+        } while start < text.length
+        context.closePDF()
     }
 
     /// TIFF, BMP and AVIF straight from ImageIO, with the orientation kept.
