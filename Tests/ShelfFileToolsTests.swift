@@ -41,6 +41,8 @@ enum ShelfFileToolsTests {
         let photo = ShelfFileToolsSupport.tools(for: [url("a.JPEG")])
         suite.expect(!photo.contains(.convert("jpg")) && photo.contains(.convert("png"))
                      && photo.contains(.readQRCode) && photo.contains(.stripMetadata)
+                     && photo.contains(.removeBackground)
+                     && !ShelfFileToolsSupport.tools(for: [url("a.pdf")]).contains(.removeBackground)
                      && !photo.contains(.combineIntoPDF) && photo.last == .archiveZIP,
                      "one photo offers conversions to other formats, QR reading and an archive")
         let photos = ShelfFileToolsSupport.tools(for: [url("a.jpg"), url("b.png")])
@@ -191,9 +193,54 @@ enum ShelfFileToolsTests {
         suite.expect((try? ShelfFileToolsSupport.qrPayloads(in: png)) == [],
                      "an image without a code reads as empty")
 
+        backgroundChecks(suite, in: directory)
+
         let combined = directory.appendingPathComponent("combined.pdf")
         try? ShelfFileToolsSupport.combineImagesIntoPDF([photo, png], to: combined, job: job())
         suite.expect(PDFDocument(url: combined)?.pageCount == 2, "images combine into one PDF page each")
+    }
+
+    /// The alpha of one pixel, counted from the top left.
+    private static func alpha(_ url: URL, x: Int, y: Int) -> UInt8? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
+        var pixel = [UInt8](repeating: 0, count: 4)
+        let context = CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                                space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        context.draw(image, in: CGRect(x: -CGFloat(x), y: CGFloat(y + 1 - image.height),
+                                       width: CGFloat(image.width), height: CGFloat(image.height)))
+        return pixel[3]
+    }
+
+    private static func backgroundChecks(_ suite: TestSuite, in directory: URL) {
+        let context = CGContext(data: nil, width: 256, height: 256, bitsPerComponent: 8, bytesPerRow: 0,
+                                space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        context.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: 256, height: 256))
+        context.setFillColor(CGColor(red: 0.9, green: 0.1, blue: 0.1, alpha: 1))
+        context.fillEllipse(in: CGRect(x: 64, y: 64, width: 128, height: 128))
+        let subject = directory.appendingPathComponent("subject.jpg")
+        writeImage(context.makeImage()!, to: subject, type: .jpeg, properties: [kCGImagePropertyOrientation: 6])
+        let output = ShelfFileToolsSupport.outputURL(for: subject, fileExtension: "png")
+        let outcome = ShelfFileToolsSupport.run(.removeBackground, inputs: [subject], job: job())
+        let values = properties(output)
+        suite.expect(outcome.files == [output] && output.lastPathComponent == "subject.png"
+                     && values[kCGImagePropertyPixelWidth] as? Int == 256 && values[kCGImagePropertyHasAlpha] as? Bool == true
+                     && orientation(output) == 6,
+                     "removing the background writes a full-size PNG beside the original, still turned the same way")
+        let corner = alpha(output, x: 4, y: 4), center = alpha(output, x: 128, y: 128)
+        suite.expect(corner == 0 && (center ?? 0) > 200,
+                     "the background turns transparent and the subject stays (corner \(String(describing: corner)), "
+                     + "center \(String(describing: center)))")
+
+        let blank = directory.appendingPathComponent("blank.png")
+        writeImage(solidImage(width: 64, height: 64), to: blank, type: .png)
+        let empty = ShelfFileToolsSupport.run(.removeBackground, inputs: [blank], job: job())
+        suite.expect(empty.files.isEmpty && empty.failure as? ShelfFileToolsError == .noSubject
+                     && !FileManager.default.fileExists(atPath: directory.appendingPathComponent("blank 2.png").path),
+                     "an image without a subject reports it and writes nothing")
     }
 
     // MARK: - PDF

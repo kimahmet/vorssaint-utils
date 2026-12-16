@@ -68,6 +68,7 @@ enum ShelfFileToolsMenu {
         case let .resize(side): return "\(strings.resize) · \(side) px"
         case let .rotate(clockwise): return clockwise ? strings.rotateRight : strings.rotateLeft
         case .stripMetadata: return s.mediaStripMetadata
+        case .removeBackground: return strings.removeBackground
         case .readQRCode: return strings.readQRCode
         case .combineIntoPDF: return strings.combinePDF
         case .mergePDFs: return strings.mergePDFs

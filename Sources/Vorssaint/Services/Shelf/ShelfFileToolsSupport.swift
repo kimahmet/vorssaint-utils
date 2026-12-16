@@ -3,6 +3,7 @@
 
 import AppKit
 import AVFoundation
+import CoreImage
 import ImageIO
 import PDFKit
 import UniformTypeIdentifiers
@@ -35,6 +36,7 @@ enum ShelfFileTool: Hashable {
     case resize(Int)
     case rotate(clockwise: Bool)
     case stripMetadata
+    case removeBackground
     case readQRCode
     case combineIntoPDF
     case mergePDFs
@@ -51,6 +53,7 @@ enum ShelfFileToolsError: Error, Equatable {
     case unsupported
     case noVideoTrack
     case noQRCode
+    case noSubject
     case notSmaller
 }
 
@@ -136,7 +139,7 @@ enum ShelfFileToolsSupport {
         switch kind {
         case .image:
             tools = conversions(imageTargets) + [.compress] + resizeSides.map { .resize($0) }
-                + [.rotate(clockwise: false), .rotate(clockwise: true), .stripMetadata, .readQRCode]
+                + [.rotate(clockwise: false), .rotate(clockwise: true), .stripMetadata, .removeBackground, .readQRCode]
                 + (multiple ? [.combineIntoPDF] : [])
         case .pdf:
             tools = (multiple ? [.mergePDFs] : []) + [.splitPDF] + pageImageTargets.map { .exportPages($0) }
@@ -288,6 +291,12 @@ enum ShelfFileToolsSupport {
                     kind == .pdf ? try stripPDFMetadata(input, to: $0) : try stripImageMetadata(input, to: $0)
                 }
             }
+        case .removeBackground:
+            each { input in
+                try install(outputURL(for: input, fileExtension: "png"), job: job) {
+                    try removeBackground(input, to: $0)
+                }
+            }
         case .readQRCode:
             var payloads: [String] = []
             for input in inputs {
@@ -419,6 +428,37 @@ enum ShelfFileToolsSupport {
         for index in 0..<count {
             CGImageDestinationAddImageFromSource(destination, source, index, rewritten as CFDictionary)
         }
+        guard CGImageDestinationFinalize(destination) else { throw ShelfFileToolsError.unsupported }
+    }
+
+    /// Cuts every subject Vision finds out of its background into a
+    /// transparent PNG of the full image size. Vision reads the stored pixels
+    /// and the PNG keeps their orientation tag, so it shows the same way up.
+    static func removeBackground(_ input: URL, to output: URL) throws {
+        let (source, _, properties) = try imageSource(input)
+        guard let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
+            throw ShelfFileToolsError.unsupported
+        }
+        let handler = VNImageRequestHandler(cgImage: image, options: [:])
+        let request = VNGenerateForegroundInstanceMaskRequest()
+        do {
+            try handler.perform([request])
+        } catch {
+            throw ShelfFileToolsError.unsupported
+        }
+        guard let observation = request.results?.first, !observation.allInstances.isEmpty else {
+            throw ShelfFileToolsError.noSubject
+        }
+        let masked = CIImage(cvPixelBuffer: try observation.generateMaskedImage(
+            ofInstances: observation.allInstances, from: handler, croppedToInstancesExtent: false))
+        let orientation = (properties[kCGImagePropertyOrientation] as? NSNumber)?.uint32Value ?? 1
+        guard let cutout = CIContext().createCGImage(masked, from: masked.extent),
+              let destination = CGImageDestinationCreateWithURL(output as CFURL, UTType.png.identifier as CFString,
+                                                                1, nil) else {
+            throw ShelfFileToolsError.unsupported
+        }
+        CGImageDestinationAddImage(destination, cutout,
+                                   [kCGImagePropertyOrientation: orientation] as CFDictionary)
         guard CGImageDestinationFinalize(destination) else { throw ShelfFileToolsError.unsupported }
     }
 

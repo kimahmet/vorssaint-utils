@@ -166,6 +166,7 @@ final class ShelfFileToolsService {
             case .unsupported: return strings.mediaErrorUnsupported
             case .noVideoTrack: return strings.mediaErrorNoVideo
             case .noQRCode: return ShelfFileToolsStrings.localized(language).noQRCode
+            case .noSubject: return ShelfFileToolsStrings.localized(language).noSubject
             case .notSmaller: return strings.mediaResultGrewCaption
             }
         default: return error.localizedDescription
