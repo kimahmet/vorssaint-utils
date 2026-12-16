@@ -1931,6 +1931,7 @@ def main():
           + declaration(shelf_tiles, "    private func buildSubviews(").replace("private func", "func", 1)
           + declaration(shelf_tiles, "    private func updateIcon(").replace("private func", "func", 1)
           + declaration(shelf_tiles, "    private func addStackBackplates(")
+          + "func addToolsButton() {}\n"
           + "}\n")
     notch = "Sources/Vorssaint/Services/Notch/NotchService.swift"
     write("NotchFullscreen.swift", "import CoreGraphics\nimport Foundation\nextension NotchFullscreenTests {\n"

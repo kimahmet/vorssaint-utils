@@ -352,6 +352,7 @@ final class ShelfTileView: NSView, NSDraggingSource {
     private var closeButton: NSButton!
     private var pinBadge: NSImageView?
     private var expandButton: NSButton?
+    private var toolsButton: NSButton?
     private let sharePresenter = ShelfSharePresenter()
 
     init(item: ShelfService.Item, isSelected: Bool, isExpanded: Bool, isPinned: Bool) {
@@ -484,6 +485,28 @@ final class ShelfTileView: NSView, NSDraggingSource {
         closeButton.action = #selector(removeSelf)
         closeButton.isHidden = true
         addSubview(closeButton)
+
+        addToolsButton()
+    }
+
+    /// One click on the corner opens every file tool for the tile, or for
+    /// the selection it belongs to. Piles keep them in the right-click menu.
+    private func addToolsButton() {
+        // shortcut: no button on piles, whose corners are taken; add one if piles need it.
+        guard item.holdsFile, !item.isBatch, ShelfFileToolsService.shared.isAvailable else { return }
+        let title = ShelfFileToolsStrings.localized(L10n.shared.language).menuTitle
+        let tools = NSButton(frame: NSRect(x: 58, y: 39, width: 17, height: 17))
+        tools.image = NSImage(systemSymbolName: AppFeature.shelfFileTools.symbolName, accessibilityDescription: title)
+        tools.isBordered = false
+        tools.bezelStyle = .regularSquare
+        tools.imagePosition = .imageOnly
+        tools.contentTintColor = .secondaryLabelColor
+        tools.toolTip = title
+        tools.target = self
+        tools.action = #selector(presentFileTools(_:))
+        tools.isHidden = true
+        toolsButton = tools
+        addSubview(tools)
     }
 
     private static func tooltipText(for item: ShelfService.Item) -> String {
@@ -550,12 +573,14 @@ final class ShelfTileView: NSView, NSDraggingSource {
 
     override func mouseEntered(with event: NSEvent) {
         closeButton.isHidden = false
+        toolsButton?.isHidden = false
         pinBadge?.isHidden = true
         ShelfTooltipPopover.shared.scheduleShow(text: Self.tooltipText(for: item), for: self)
     }
 
     override func mouseExited(with event: NSEvent) {
         closeButton.isHidden = true
+        toolsButton?.isHidden = true
         pinBadge?.isHidden = false
         ShelfTooltipPopover.shared.hide()
     }
@@ -755,6 +780,19 @@ final class ShelfTileView: NSView, NSDraggingSource {
         guard let files = actionFiles, ShelfInteractionSupport.editableImage(in: files.urls) != nil,
               let reference = files.currentReferences.first else { return }
         ScreenshotService.shared.editImage(at: reference)
+    }
+
+    /// The File Tools menu on its own, under the tile's tools button.
+    @objc private func presentFileTools(_ sender: NSButton) {
+        ShelfService.shared.noteInteraction()
+        ShelfTooltipPopover.shared.hide()
+        guard let origin = ShelfActionOrigin(self), let event = NSApp.currentEvent else { return }
+        ShelfService.shared.resolveTileMenu(startingAt: item, from: origin, event: event) { [weak self] files, _, _ in
+            guard let self, let menu = ShelfFileToolsMenu.item(
+                for: files.urls, target: self, run: #selector(self.runFileTool(_:)),
+                cancel: #selector(self.cancelFileTool))?.submenu else { return }
+            menu.popUp(positioning: nil, at: NSPoint(x: sender.frame.minX, y: sender.frame.maxY), in: self)
+        }
     }
 
     @objc private func runFileTool(_ sender: NSMenuItem) {
