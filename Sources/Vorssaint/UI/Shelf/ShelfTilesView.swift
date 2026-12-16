@@ -662,13 +662,7 @@ final class ShelfTileView: NSView, NSDraggingSource {
         }
         menu.addItem(openWith)
 
-        if AppFeature.screenshot.isAvailable, ShelfInteractionSupport.editableImage(in: files.urls) != nil {
-            let edit = NSMenuItem(title: FeatureStrings.screenshot(L10n.shared.language).editButton,
-                                  action: #selector(editImage),
-                                  keyEquivalent: "")
-            edit.target = self
-            menu.addItem(edit)
-        }
+        if let edit = editMenuItem(for: files.urls) { menu.addItem(edit) }
 
         menu.addItem(sharePresenter.shareMenuItem(for: files.currentReferences, title: strings.shelfActionShare))
         if let tools = ShelfFileToolsMenu.item(for: files.urls, target: self, run: #selector(runFileTool(_:)),
@@ -776,6 +770,42 @@ final class ShelfTileView: NSView, NSDraggingSource {
         actionFiles?.open(using: NSWorkspace.shared, with: applicationURL)
     }
 
+    /// The editor row for one image (screenshot editor) or one movie (recorder editor).
+    private func editMenuItem(for urls: [URL]) -> NSMenuItem? {
+        let title = FeatureStrings.screenshot(L10n.shared.language).editButton
+        let action: Selector
+        if AppFeature.screenshot.isAvailable, ShelfInteractionSupport.editableImage(in: urls) != nil {
+            action = #selector(editImage)
+        } else if AppFeature.screenRecorder.isAvailable, ShelfInteractionSupport.editableVideo(in: urls) != nil {
+            action = #selector(editVideo)
+        } else {
+            return nil
+        }
+        let edit = NSMenuItem(title: title, action: action, keyEquivalent: "")
+        edit.image = NSImage(systemSymbolName: "crop", accessibilityDescription: nil)
+        edit.target = self
+        return edit
+    }
+
+    /// Edits a private copy, as the Media tools do, so the shelved file is never changed.
+    @objc private func editVideo() {
+        guard AppFeature.screenRecorder.isAvailable, let files = actionFiles,
+              let url = ShelfInteractionSupport.editableVideo(in: files.urls),
+              !files.currentReferences.isEmpty else { return }
+        Task { @MainActor in
+            let take = await Task.detached(priority: .userInitiated) {
+                RecorderTakeStore.shared.importVideo(at: url)
+            }.value
+            guard let take else {
+                QuickToolHUD.show(icon: "film", message: L10n.shared.s.mediaErrorUnsupported)
+                return
+            }
+            if !ScreenRecorderService.shared.openEditor(with: take) {
+                RecorderTakeStore.shared.delete(take)
+            }
+        }
+    }
+
     @objc private func editImage() {
         guard let files = actionFiles, ShelfInteractionSupport.editableImage(in: files.urls) != nil,
               let reference = files.currentReferences.first else { return }
@@ -791,6 +821,11 @@ final class ShelfTileView: NSView, NSDraggingSource {
             guard let self, let menu = ShelfFileToolsMenu.item(
                 for: files.urls, target: self, run: #selector(self.runFileTool(_:)),
                 cancel: #selector(self.cancelFileTool))?.submenu else { return }
+            // One menu for every tool: the editor comes first, as in the context menu.
+            if !ShelfFileToolsService.shared.isRunning, let edit = self.editMenuItem(for: files.urls) {
+                menu.insertItem(.separator(), at: 0)
+                menu.insertItem(edit, at: 0)
+            }
             menu.popUp(positioning: nil, at: NSPoint(x: sender.frame.minX, y: sender.frame.maxY), in: self)
         }
     }

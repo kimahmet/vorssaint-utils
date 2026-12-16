@@ -357,6 +357,14 @@ enum ShelfFeatureTests {
                 && ShelfInteractionSupport.editableImage(in: [URL(fileURLWithPath: "/tmp/notes.txt")]) == nil
                 && ShelfInteractionSupport.editableImage(in: [URL(fileURLWithPath: "/tmp/clip.mov")]) == nil,
                "the editor is offered for exactly one image, never for several items or other files")
+        let clipURL = URL(fileURLWithPath: "/tmp/clip.mov")
+        suite.expect(ShelfInteractionSupport.editableVideo(in: [clipURL]) == clipURL
+                && ShelfInteractionSupport.editableVideo(in: [URL(fileURLWithPath: "/tmp/CLIP.MP4")]) != nil,
+               "a single movie on the shelf can open in the recorder editor")
+        suite.expect(ShelfInteractionSupport.editableVideo(in: [clipURL, URL(fileURLWithPath: "/tmp/b.mov")]) == nil
+                && ShelfInteractionSupport.editableVideo(in: [shotURL]) == nil
+                && ShelfInteractionSupport.editableVideo(in: [URL(fileURLWithPath: "/tmp/song.m4a")]) == nil,
+               "the video editor is offered for exactly one movie, never for images, audio or several items")
 
         // MARK: Shelf reveal
 

@@ -307,6 +307,14 @@ enum ShelfInteractionSupport {
         else { return nil }
         return url
     }
+
+    /// One movie opens in the recorder's editor: trim, cut, speed, aspect and blur.
+    static func editableVideo(in urls: [URL]) -> URL? {
+        guard urls.count == 1, let url = urls.first,
+              UTType(filenameExtension: url.pathExtension.lowercased())?.conforms(to: .movie) == true
+        else { return nil }
+        return url
+    }
 }
 
 /// NSWorkspace's public Objective-C entry point takes an NSURL. Its Swift
