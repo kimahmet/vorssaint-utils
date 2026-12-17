@@ -776,20 +776,21 @@ final class ShelfTileView: NSView, NSDraggingSource {
         let action: Selector
         if AppFeature.screenshot.isAvailable, ShelfInteractionSupport.editableImage(in: urls) != nil {
             action = #selector(editImage)
-        } else if AppFeature.screenRecorder.isAvailable, ShelfInteractionSupport.editableVideo(in: urls) != nil {
+        } else if AppFeature.shelfFileTools.isAvailable, AppFeature.screenRecorder.isAvailable,
+                  ShelfInteractionSupport.editableVideo(in: urls) != nil {
+            // The video row is part of File Tools, which is off by default; the image row predates it.
             action = #selector(editVideo)
         } else {
             return nil
         }
         let edit = NSMenuItem(title: title, action: action, keyEquivalent: "")
-        edit.image = NSImage(systemSymbolName: "crop", accessibilityDescription: nil)
         edit.target = self
         return edit
     }
 
     /// Edits a private copy, as the Media tools do, so the shelved file is never changed.
     @objc private func editVideo() {
-        guard AppFeature.screenRecorder.isAvailable, let files = actionFiles,
+        guard AppFeature.shelfFileTools.isAvailable, AppFeature.screenRecorder.isAvailable, let files = actionFiles,
               let url = ShelfInteractionSupport.editableVideo(in: files.urls),
               !files.currentReferences.isEmpty else { return }
         Task { @MainActor in
