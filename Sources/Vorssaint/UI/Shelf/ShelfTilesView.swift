@@ -818,7 +818,7 @@ final class ShelfTileView: NSView, NSDraggingSource {
         ShelfTooltipPopover.shared.hide()
         guard let origin = ShelfActionOrigin(self), let event = NSApp.currentEvent else { return }
         ShelfService.shared.resolveTileMenu(startingAt: item, from: origin, event: event) { [weak self] files, _, _ in
-            guard let self, let menu = ShelfFileToolsMenu.item(
+            guard let self, self.actionFiles == nil, let menu = ShelfFileToolsMenu.item(
                 for: files.urls, target: self, run: #selector(self.runFileTool(_:)),
                 cancel: #selector(self.cancelFileTool))?.submenu else { return }
             // One menu for every tool: the editor comes first, as in the context menu.
@@ -826,6 +826,9 @@ final class ShelfTileView: NSView, NSDraggingSource {
                 menu.insertItem(.separator(), at: 0)
                 menu.insertItem(edit, at: 0)
             }
+            // The editor rows read the files the menu was built for, as the context menu's do.
+            self.actionFiles = files
+            defer { self.actionFiles = nil }
             menu.popUp(positioning: nil, at: NSPoint(x: sender.frame.minX, y: sender.frame.maxY), in: self)
         }
     }
