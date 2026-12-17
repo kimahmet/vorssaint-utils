@@ -14,6 +14,17 @@ enum TeleprompterTests {
         voice(suite)
         layout(suite)
         catalog(suite)
+        hotkeyID(suite)
+    }
+
+    /// Hotkeys are looked up by id, so a shared id hands the press to another tool.
+    private static func hotkeyID(_ suite: TestSuite) {
+        let source = (try? String(contentsOfFile: "Sources/Vorssaint/Services/QuickTools/TeleprompterService.swift",
+                                  encoding: .utf8)) ?? ""
+        let captureIDs = 25..<(25 + ScreenCaptureTool.allCases.count)
+        let fixed = [10, 11, 12, 14, 16, 18, 19, 20, 21, 22, 23, 24, 61, 62, 63, 81]
+        suite.expect(source.contains("QuickToolHotkey(id: 64)") && !captureIDs.contains(64) && !fixed.contains(64),
+                     "the teleprompter's hotkey id is its own, outside the capture tools' range")
     }
 
     private static func pages(_ suite: TestSuite) {

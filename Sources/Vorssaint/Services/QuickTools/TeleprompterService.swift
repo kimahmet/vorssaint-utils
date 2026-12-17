@@ -32,7 +32,8 @@ final class TeleprompterService: ObservableObject {
 
     private(set) var words: [TeleprompterWord] = []
     private var tracker = TeleprompterTracker(keys: [])
-    private let hotkey = QuickToolHotkey(id: 25)
+    // 25 onward belongs to the capture tools' hotkeys (ScreenCaptureService).
+    private let hotkey = QuickToolHotkey(id: 64)
     private var panel: NSPanel?
     private var keyMonitor: Any?
     private var defaultsObserver: NSObjectProtocol?
